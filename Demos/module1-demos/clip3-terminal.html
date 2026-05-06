@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Module 1 Clip 3 - Interactive Terminal Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .terminal-container {
+            width: 1120px;
+            max-width: 100%;
+            background: #1e1e1e;
+            border-radius: 10px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .title-bar {
+            background: #e8e8e8;
+            padding: 8px 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border-bottom: 1px solid #d0d0d0;
+        }
+
+        .traffic-lights {
+            display: flex;
+            gap: 6px;
+        }
+
+        .traffic-light {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            border: 0.5px solid rgba(0, 0, 0, 0.2);
+        }
+
+        .traffic-light.red {
+            background: #ff5f57;
+        }
+
+        .traffic-light.yellow {
+            background: #ffbd2e;
+        }
+
+        .traffic-light.green {
+            background: #28ca42;
+        }
+
+        .title-text {
+            flex: 1;
+            text-align: center;
+            font-size: 13px;
+            color: #333;
+            font-weight: 500;
+        }
+
+        .terminal-content {
+            background: #ffffff;
+            color: #000000;
+            font-family: 'Menlo', 'Monaco', 'Courier New', monospace;
+            font-size: 13px;
+            line-height: 1.5;
+            padding: 4px 15px 15px 15px;
+            height: 630px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            cursor: pointer;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .terminal-content::-webkit-scrollbar {
+            width: 12px;
+        }
+
+        .terminal-content::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+
+        .terminal-content::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 6px;
+        }
+
+        .terminal-content::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+
+        .terminal-content:focus {
+            outline: none;
+        }
+
+        .line {
+            opacity: 0;
+            animation: fadeIn 0.3s ease-in forwards;
+            margin: 0;
+            padding: 0;
+        }
+
+        .line.visible {
+            opacity: 1;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        .prompt {
+            color: #000000;
+        }
+
+        .command {
+            color: #000000;
+            font-weight: normal;
+        }
+
+        .output {
+            color: #000000;
+        }
+
+        .agent-response {
+            color: #0066cc;
+        }
+
+        .cursor {
+            display: inline-block;
+            width: 8px;
+            height: 16px;
+            background: #000000;
+            animation: blink 1s infinite;
+            vertical-align: middle;
+            margin-left: 2px;
+        }
+
+        @keyframes blink {
+            0%, 50% {
+                opacity: 1;
+            }
+            51%, 100% {
+                opacity: 0;
+            }
+        }
+
+        .instruction {
+            text-align: center;
+            padding: 10px;
+            background: #f0f0f0;
+            color: #666;
+            font-size: 12px;
+            border-top: 1px solid #d0d0d0;
+        }
+
+        .speaker-notes {
+            background: #f8f8f8;
+            border-top: 2px solid #d0d0d0;
+            padding: 20px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .speaker-notes h3 {
+            font-size: 14px;
+            color: #333;
+            margin-bottom: 12px;
+            font-weight: 600;
+        }
+
+        .speaker-notes h4 {
+            font-size: 13px;
+            color: #444;
+            margin-top: 12px;
+            margin-bottom: 6px;
+            font-weight: 600;
+        }
+
+        .speaker-notes p {
+            font-size: 13px;
+            color: #555;
+            line-height: 1.6;
+            margin-bottom: 8px;
+        }
+
+        .speaker-notes .note-section {
+            display: none;
+        }
+
+        .speaker-notes .note-section.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="terminal-container">
+        <div class="title-bar">
+            <div class="traffic-lights">
+                <div class="traffic-light red"></div>
+                <div class="traffic-light yellow"></div>
+                <div class="traffic-light green"></div>
+            </div>
+            <div class="title-text">Terminal — zsh — 107×29</div>
+        </div>
+        <div class="terminal-content" id="terminal" tabindex="0">
+            <!-- Content will be added by JavaScript -->
+        </div>
+        <div class="instruction">Click anywhere to run the next command (outputs will appear automatically)</div>
+        <div class="speaker-notes" id="speakerNotes">
+            <div class="note-section active">
+                <h3>📝 Speaker Notes</h3>
+                <h4>Before the click:</h4>
+                <p>Welcome back! Now for the exciting part—watching Gemini CLI work as an agent on a real development task. We have a simple Todo API project here, and we're going to ask the agent to add a feature. You'll see how it inspects the codebase, chooses the right tools, and makes the changes safely. Let's dive in!</p>
+                <h4>After the click:</h4>
+                <p>You'll see the terminal login message and directory navigation appear.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Terminal content grouped by commands - each command has its outputs
+        const terminalCommands = [
+            {
+                type: 'setup',
+                lines: [
+                    { type: 'prompt', content: 'Last login: Thu Jan 15 14:20:24 on console' },
+                    { type: 'prompt', content: '' },
+                    { type: 'prompt', content: 'user@macbook ~ % cd "introduction to google gemini cli /Demos/module1-demos/demo-repo"' },
+                    { type: 'output', content: '' }
+                ],
+                note: {
+                    beforeClick: 'Welcome back! Now for the exciting part—watching Gemini CLI work as an agent on a real development task. We have a simple Todo API project here, and we\'re going to ask the agent to add a feature. You\'ll see how it inspects the codebase, chooses the right tools, and makes the changes safely. Let\'s dive in!',
+                    afterClick: 'You\'ll see the terminal login message and directory navigation appear.'
+                }
+            },
+            {
+                type: 'command',
+                prompt: 'user@macbook demo-repo % ls -la',
+                outputs: [
+                    { type: 'output', content: 'total 40' },
+                    { type: 'output', content: 'drwxr-xr-x@  7 macbook  staff   224 Jan 12 16:33 .' },
+                    { type: 'output', content: 'drwxr-xr-x@ 11 macbook  staff   352 Jan 17 11:41 ..' },
+                    { type: 'output', content: '-rw-r--r--@  1 macbook  staff    36 Jan 12 13:11 .gitignore' },
+                    { type: 'output', content: '-rw-r--r--@  1 macbook  staff   411 Jan 12 13:11 README.md' },
+                    { type: 'output', content: '-rw-r--r--@  1 macbook  staff   340 Jan 12 13:11 package.json' },
+                    { type: 'output', content: '-rw-r--r--@  1 macbook  staff  1019 Jan 12 13:11 server.js' },
+                    { type: 'output', content: '-rw-r--r--@  1 macbook  staff  1986 Jan 12 13:11 test.js' },
+                    { type: 'output', content: '' }
+                ],
+                note: {
+                    beforeClick: 'First, let\'s see what we\'re working with. We have a simple Node.js Express API for managing todos. Let me show you the project structure.',
+                    afterClick: 'You\'ll see a list of all files and directories in the demo repository, including package.json, server.js, README.md, test.js, and node_modules.'
+                }
+            },
+            {
+                type: 'command',
+                prompt: 'user@macbook demo-repo % cat package.json',
+                outputs: [
+                    { type: 'output', content: '{' },
+                    { type: 'output', content: '  "name": "todo-api-demo",' },
+                    { type: 'output', content: '  "version": "1.0.0",' },
+                    { type: 'output', content: '  "description": "Sample Node.js API for Gemini CLI demo",' },
+                    { type: 'output', content: '  "main": "server.js",' },
+                    { type: 'output', content: '  "scripts": {' },
+                    { type: 'output', content: '    "start": "node server.js",' },
+                    { type: 'output', content: '    "test": "node test.js"' },
+                    { type: 'output', content: '  },' },
+                    { type: 'output', content: '  "keywords": ["demo", "api", "nodejs"],' },
+                    { type: 'output', content: '  "author": "",' },
+                    { type: 'output', content: '  "license": "ISC",' },
+                    { type: 'output', content: '  "dependencies": {' },
+                    { type: 'output', content: '    "express": "^4.18.2"' },
+                    { type: 'output', content: '  }' },
+                    { type: 'output', content: '}' },
+                    { type: 'output', content: '' }
+                ],
+                note: {
+                    beforeClick: 'Perfect! Now let me show you the key files. First, the package.json file.',
+                    afterClick: 'You\'ll see the JSON file contents showing the project name, version, scripts, and Express dependency.'
+                }
+            },
+            {
+                type: 'command',
+                prompt: 'user@macbook demo-repo % cat server.js',
+                outputs: [
+                    { type: 'output', content: 'const express = require(\'express\');' },
+                    { type: 'output', content: 'const app = express();' },
+                    { type: 'output', content: 'const PORT = 3000;' },
+                    { type: 'output', content: '' },
+                    { type: 'output', content: 'app.use(express.json());' },
+                    { type: 'output', content: '' },
+                    { type: 'output', content: '// Simple in-memory todo store' },
+                    { type: 'output', content: 'let todos = [' },
+                    { type: 'output', content: '  { id: 1, task: \'Learn Gemini CLI\', completed: false },' },
+                    { type: 'output', content: '  { id: 2, task: \'Build demo project\', completed: false }' },
+                    { type: 'output', content: '];' },
+                    { type: 'output', content: '' },
+                    { type: 'output', content: '// GET all todos' },
+                    { type: 'output', content: 'app.get(\'/api/todos\', (req, res) => {' },
+                    { type: 'output', content: '  res.json(todos);' },
+                    { type: 'output', content: '});' },
+                    { type: 'output', content: '' },
+                    { type: 'output', content: '// GET single todo by id' },
+                    { type: 'output', content: 'app.get(\'/api/todos/:id\', (req, res) => {' },
+                    { type: 'output', content: '  const todo = todos.find(t => t.id === parseInt(req.params.id));' },
+                    { type: 'output', content: '  if (!todo) {' },
+                    { type: 'output', content: '    return res.status(404).json({ error: \'Todo not found\' });' },
+                    { type: 'output', content: '  }' },
+                    { type: 'output', content: '  res.json(todo);' },
+                    { type: 'output', content: '});' },
+                    { type: 'output', content: '' },
+                    { type: 'output', content: '// POST create new todo' },
+                    { type: 'output', content: 'app.post(\'/api/todos\', (req, res) => {' },
+                    { type: 'output', content: '  const { task } = req.body;' },
+                    { type: 'output', content: '  if (!task) {' },
+                    { type: 'output', content: '    return res.status(400).json({ error: \'Task is required\' });' },
+                    { type: 'output', content: '  }' },
+                    { type: 'output', content: '  const newTodo = {' },
+                    { type: 'output', content: '    id: todos.length + 1,' },
+                    { type: 'output', content: '    task,' },
+                    { type: 'output', content: '    completed: false' },
+                    { type: 'output', content: '  };' },
+                    { type: 'output', content: '  todos.push(newTodo);' },
+                    { type: 'output', content: '  res.status(201).json(newTodo);' },
+                    { type: 'output', content: '});' },
+                    { type: 'output', content: '' },
+                    { type: 'output', content: '// Start server' },
+                    { type: 'output', content: 'app.listen(PORT, () => {' },
+                    { type: 'output', content: '  console.log(`Todo API server running on http://localhost:${PORT}`);' },
+                    { type: 'output', content: '});' },
+                    { type: 'output', content: '' }
+                ],
+                note: {
+                    beforeClick: 'Great! And here\'s the main server file—this is where the magic happens. As you can see, this is a basic REST API with GET and POST endpoints for todos. Notice there\'s no PUT endpoint yet—that\'s what we\'re going to add. Now, here\'s where it gets interesting. Let\'s start the Gemini CLI and ask it to inspect the repository.',
+                    afterClick: 'You\'ll see the Express server code with GET and POST endpoints for todos. Notice there\'s NO PUT endpoint yet.'
+                }
+            },
+            {
+                type: 'command',
+                prompt: 'user@macbook demo-repo % gemini',
+                outputs: [
+                    { type: 'output', content: '' }
+                ],
+                note: {
+                    beforeClick: 'Excellent! I\'m starting an interactive session. Now I can have a conversation with the agent. Let me ask it to examine the repository.',
+                    afterClick: 'You\'ll see the Gemini CLI prompt (gemini>) ready for input.'
+                }
+            },
+            {
+                type: 'gemini-command',
+                prompt: 'gemini> ',
+                command: 'Examine this repository and tell me what it does. List the main files and their purpose.',
+                outputs: [
+                    { type: 'output', content: '' },
+                    { type: 'agent-response', content: 'I\'ll examine the repository to understand its structure and purpose.' },
+                    { type: 'output', content: '' },
+                    { type: 'agent-response', content: '[Reading package.json...]' },
+                    { type: 'agent-response', content: '[Reading server.js...]' },
+                    { type: 'agent-response', content: '[Reading README.md...]' },
+                    { type: 'output', content: '' },
+                    { type: 'agent-response', content: 'This is a simple Node.js Express API for managing todos. Here\'s what I found:' },
+                    { type: 'output', content: '' },
+                    { type: 'agent-response', content: '**Main Files:**' },
+                    { type: 'agent-response', content: '- `package.json`: Defines the project with Express as a dependency' },
+                    { type: 'agent-response', content: '- `server.js`: Main Express server with REST API endpoints' },
+                    { type: 'agent-response', content: '- `README.md`: Project documentation' },
+                    { type: 'agent-response', content: '- `test.js`: Test file for API endpoints' },
+                    { type: 'output', content: '' },
+                    { type: 'agent-response', content: '**Current API Endpoints:**' },
+                    { type: 'agent-response', content: '- GET /api/todos - Retrieve all todos' },
+                    { type: 'agent-response', content: '- GET /api/todos/:id - Get a specific todo by ID' },
+                    { type: 'agent-response', content: '- POST /api/todos - Create a new todo' },
+                    { type: 'output', content: '' },
+                    { type: 'agent-response', content: 'The server uses an in-memory array to store todos and runs on port 3000.' },
+                    { type: 'output', content: '' }
+                ],
+                note: {
+                    beforeClick: 'Watch how the agent reads the files and understands the structure. Notice how it identified the Express app structure, the routes, and the data model. The agent is using its file read tool to understand the codebase before making changes. This is exactly what we want—it\'s being thoughtful and methodical.',
+                    afterClick: 'You\'ll see the agent read files and respond with an analysis of the repository structure, main files, and current API endpoints.'
+                }
+            },
+            {
+                type: 'gemini-command',
+                prompt: 'gemini> ',
+                command: 'Add a PUT endpoint to update an existing todo. The endpoint should be /api/todos/:id and accept a JSON body with optional \'task\' and \'completed\' fields. Update only the fields provided.',
+                outputs: [
+                    { type: 'output', content: '' },
+                    { type: 'agent-response', content: 'I\'ll add a PUT endpoint to update existing todos. Let me read the current server.js file to understand the structure.' },
+                    { type: 'output', content: '' },
+                    { type: 'agent-response', content: '[Reading server.js...]' },
+                    { type: 'output', content: '' },
+                    { type: 'agent-response', content: 'Now I\'ll add the PUT endpoint following the same pattern as the existing routes.' },
+                    { type: 'output', content: '' },
+                    { type: 'agent-response', content: '[Writing server.js...]' },
+                    { type: 'output', content: '' },
+                    { type: 'agent-response', content: 'I\'ve successfully added the PUT endpoint. Here\'s what was added:' },
+                    { type: 'output', content: '' },
+                    { type: 'agent-response', content: '```javascript' },
+                    { type: 'agent-response', content: '// PUT update existing todo' },
+                    { type: 'agent-response', content: 'app.put(\'/api/todos/:id\', (req, res) => {' },
+                    { type: 'agent-response', content: '  const id = parseInt(req.params.id);' },
+                    { type: 'agent-response', content: '  const todo = todos.find(t => t.id === id);' },
+                    { type: 'agent-response', content: '  if (!todo) {' },
+                    { type: 'agent-response', content: '    return res.status(404).json({ error: \'Todo not found\' });' },
+                    { type: 'agent-response', content: '  }' },
+                    { type: 'agent-response', content: '  ' },
+                    { type: 'agent-response', content: '  // Update only provided fields' },
+                    { type: 'agent-response', content: '  if (req.body.task !== undefined) {' },
+                    { type: 'agent-response', content: '    todo.task = req.body.task;' },
+                    { type: 'agent-response', content: '  }' },
+                    { type: 'agent-response', content: '  if (req.body.completed !== undefined) {' },
+                    { type: 'agent-response', content: '    todo.completed = req.body.completed;' },
+                    { type: 'agent-response', content: '  }' },
+                    { type: 'agent-response', content: '  ' },
+                    { type: 'agent-response', content: '  res.json(todo);' },
+                    { type: 'agent-response', content: '});' },
+                    { type: 'agent-response', content: '```' },
+                    { type: 'output', content: '' },
+                    { type: 'agent-response', content: 'The endpoint accepts partial updates, so you can update just the task, just the completed status, or both.' },
+                    { type: 'output', content: '' }
+                ],
+                note: {
+                    beforeClick: 'Perfect! The agent understands the codebase. Now let\'s see it in action. We\'ll request a small but meaningful change—adding a PUT endpoint to update todos. Watch closely as the agent chooses which tools to use. Now I\'m asking for a specific change. Watch how the agent chooses which tools to use—it\'s reading the file first to understand the structure. Notice it\'s only accessing files in this directory, not system files or environment variables. The agent is making safe choices—reading before writing, understanding the pattern before modifying. This is the ReAct loop in action.',
+                    afterClick: 'You\'ll see the agent read server.js, add the PUT endpoint following existing patterns, and show the changes it made. Excellent! The agent has read server.js and is now adding the PUT endpoint following the same pattern as existing routes. It\'s using file read/write tools to modify the code. This is exactly what we want to see—the agent reasoned about what it needed to do, acted by reading and writing files, and is now showing us the result.'
+                }
+            },
+            {
+                type: 'gemini-command',
+                prompt: 'gemini> ',
+                command: 'exit',
+                outputs: [
+                    { type: 'output', content: '' }
+                ],
+                note: {
+                    beforeClick: 'Wonderful! The agent has made the changes. Now let\'s verify them and make sure everything works correctly. Let me exit the CLI session first.',
+                    afterClick: 'You\'ll return to the regular terminal prompt.'
+                }
+            },
+            {
+                type: 'command',
+                prompt: 'user@macbook demo-repo % cat server.js',
+                outputs: [
+                    { type: 'output', content: 'const express = require(\'express\');' },
+                    { type: 'output', content: 'const app = express();' },
+                    { type: 'output', content: 'const PORT = 3000;' },
+                    { type: 'output', content: '' },
+                    { type: 'output', content: 'app.use(express.json());' },
+                    { type: 'output', content: '' },
+                    { type: 'output', content: '// Simple in-memory todo store' },
+                    { type: 'output', content: 'let todos = [' },
+                    { type: 'output', content: '  { id: 1, task: \'Learn Gemini CLI\', completed: false },' },
+                    { type: 'output', content: '  { id: 2, task: \'Build demo project\', completed: false }' },
+                    { type: 'output', content: '];' },
+                    { type: 'output', content: '' },
+                    { type: 'output', content: '// GET all todos' },
+                    { type: 'output', content: 'app.get(\'/api/todos\', (req, res) => {' },
+                    { type: 'output', content: '  res.json(todos);' },
+                    { type: 'output', content: '});' },
+                    { type: 'output', content: '' },
+                    { type: 'output', content: '// GET single todo by id' },
+                    { type: 'output', content: 'app.get(\'/api/todos/:id\', (req, res) => {' },
+                    { type: 'output', content: '  const todo = todos.find(t => t.id === parseInt(req.params.id));' },
+                    { type: 'output', content: '  if (!todo) {' },
+                    { type: 'output', content: '    return res.status(404).json({ error: \'Todo not found\' });' },
+                    { type: 'output', content: '  }' },
+                    { type: 'output', content: '  res.json(todo);' },
+                    { type: 'output', content: '});' },
+                    { type: 'output', content: '' },
+                    { type: 'output', content: '// POST create new todo' },
+                    { type: 'output', content: 'app.post(\'/api/todos\', (req, res) => {' },
+                    { type: 'output', content: '  const { task } = req.body;' },
+                    { type: 'output', content: '  if (!task) {' },
+                    { type: 'output', content: '    return res.status(400).json({ error: \'Task is required\' });' },
+                    { type: 'output', content: '  }' },
+                    { type: 'output', content: '  const newTodo = {' },
+                    { type: 'output', content: '    id: todos.length + 1,' },
+                    { type: 'output', content: '    task,' },
+                    { type: 'output', content: '    completed: false' },
+                    { type: 'output', content: '  };' },
+                    { type: 'output', content: '  todos.push(newTodo);' },
+                    { type: 'output', content: '  res.status(201).json(newTodo);' },
+                    { type: 'output', content: '});' },
+                    { type: 'output', content: '' },
+                    { type: 'output', content: '// PUT update existing todo' },
+                    { type: 'output', content: 'app.put(\'/api/todos/:id\', (req, res) => {' },
+                    { type: 'output', content: '  const id = parseInt(req.params.id);' },
+                    { type: 'output', content: '  const todo = todos.find(t => t.id === id);' },
+                    { type: 'output', content: '  if (!todo) {' },
+                    { type: 'output', content: '    return res.status(404).json({ error: \'Todo not found\' });' },
+                    { type: 'output', content: '  }' },
+                    { type: 'output', content: '  ' },
+                    { type: 'output', content: '  // Update only provided fields' },
+                    { type: 'output', content: '  if (req.body.task !== undefined) {' },
+                    { type: 'output', content: '    todo.task = req.body.task;' },
+                    { type: 'output', content: '  }' },
+                    { type: 'output', content: '  if (req.body.completed !== undefined) {' },
+                    { type: 'output', content: '    todo.completed = req.body.completed;' },
+                    { type: 'output', content: '  }' },
+                    { type: 'output', content: '  ' },
+                    { type: 'output', content: '  res.json(todo);' },
+                    { type: 'output', content: '});' },
+                    { type: 'output', content: '' },
+                    { type: 'output', content: '// Start server' },
+                    { type: 'output', content: 'app.listen(PORT, () => {' },
+                    { type: 'output', content: '  console.log(`Todo API server running on http://localhost:${PORT}`);' },
+                    { type: 'output', content: '});' },
+                    { type: 'output', content: '' }
+                ],
+                note: {
+                    beforeClick: 'Good! Now let\'s see what the agent changed. Let me display the updated server file. Perfect! Notice it added the PUT endpoint around line 40, following the same pattern as the existing GET and POST endpoints. The code looks clean and consistent. Now let\'s test it to make sure it actually works. First, I\'ll start the server.',
+                    afterClick: 'You\'ll see the complete server.js file with the new PUT endpoint added around line 40-50, following the same pattern as existing routes.'
+                }
+            },
+            {
+                type: 'command',
+                prompt: 'user@macbook demo-repo % npm start',
+                outputs: [
+                    { type: 'output', content: '' },
+                    { type: 'output', content: '> todo-api-demo@1.0.0 start' },
+                    { type: 'output', content: '> node server.js' },
+                    { type: 'output', content: '' },
+                    { type: 'output', content: 'Todo API server running on http://localhost:3000' }
+                ],
+                note: {
+                    beforeClick: 'Great! The server is running. Now let\'s test the new endpoint. I\'ll open a new terminal and send a PUT request.',
+                    afterClick: 'You\'ll see the server start and display "Todo API server running on http://localhost:3000".'
+                }
+            },
+            {
+                type: 'command',
+                prompt: 'user@macbook demo-repo % curl -X PUT http://localhost:3000/api/todos/1 \\',
+                outputs: [
+                    { type: 'output', content: '  -H "Content-Type: application/json" \\' },
+                    { type: 'output', content: '  -d \'{"task": "Updated task", "completed": true}\'' },
+                    { type: 'output', content: '{"id":1,"task":"Updated task","completed":true}' },
+                    { type: 'output', content: '' }
+                ],
+                note: {
+                    beforeClick: 'Excellent! The request went through. Now let\'s verify the update actually worked by retrieving the todo.',
+                    afterClick: 'You\'ll see a JSON response showing the updated todo with new task and completed status.'
+                }
+            },
+            {
+                type: 'command',
+                prompt: 'user@macbook demo-repo % curl http://localhost:3000/api/todos/1',
+                outputs: [
+                    { type: 'output', content: '{"id":1,"task":"Updated task","completed":true}' },
+                    { type: 'output', content: '' },
+                    { type: 'prompt', content: 'user@macbook demo-repo % ' },
+                    { type: 'cursor', content: '' }
+                ],
+                note: {
+                    beforeClick: 'Perfect! The PUT endpoint works correctly. The agent successfully added the feature, and we\'ve verified it works. Notice how it applied changes via file read/write operations, and we verified it using terminal execution and a test command. This is exactly the kind of workflow that makes Gemini CLI so powerful.',
+                    afterClick: 'You\'ll see a JSON response confirming the todo was successfully updated.'
+                }
+            }
+        ];
+
+        let currentCommandIndex = 0;
+        let isAutoAdvancing = false;
+        const terminal = document.getElementById('terminal');
+        const speakerNotes = document.getElementById('speakerNotes');
+
+        function addLine(lineData) {
+            const lineDiv = document.createElement('div');
+            lineDiv.className = 'line';
+            
+            let content = '';
+            
+            if (lineData.type === 'prompt') {
+                content = `<span class="prompt">${lineData.content}</span>`;
+            } else if (lineData.type === 'command') {
+                content = `<span class="command">${lineData.content}</span>`;
+            } else if (lineData.type === 'output') {
+                content = `<span class="output">${lineData.content}</span>`;
+            } else if (lineData.type === 'agent-response') {
+                content = `<span class="agent-response">${lineData.content}</span>`;
+            } else if (lineData.type === 'cursor') {
+                content = '<span class="cursor"></span>';
+            }
+            
+            lineDiv.innerHTML = content;
+            terminal.appendChild(lineDiv);
+            
+            // Trigger animation
+            setTimeout(() => {
+                lineDiv.classList.add('visible');
+            }, 10);
+            
+            // Auto-scroll to bottom
+            terminal.scrollTop = terminal.scrollHeight;
+        }
+
+        function updateSpeakerNotes(note) {
+            if (!note) return;
+            
+            speakerNotes.innerHTML = `
+                <div class="note-section active">
+                    <h3>📝 Speaker Notes</h3>
+                    <h4>Before the click:</h4>
+                    <p>${note.beforeClick}</p>
+                    <h4>After the click:</h4>
+                    <p>${note.afterClick}</p>
+                </div>
+            `;
+        }
+
+        function showOutputs(outputs, index = 0) {
+            if (index >= outputs.length) {
+                // All outputs shown, allow next command
+                setTimeout(() => {
+                    isAutoAdvancing = false;
+                }, 100);
+                return;
+            }
+            
+            isAutoAdvancing = true;
+            addLine(outputs[index]);
+            
+            // Show next output line after 200ms
+            setTimeout(() => {
+                showOutputs(outputs, index + 1);
+            }, 200);
+        }
+
+        function showNextCommand() {
+            if (currentCommandIndex >= terminalCommands.length) {
+                return;
+            }
+            
+            const command = terminalCommands[currentCommandIndex];
+            
+            // Update speaker notes before showing command
+            if (command.note) {
+                updateSpeakerNotes(command.note);
+            }
+            
+            if (command.type === 'setup') {
+                // Show all setup lines immediately
+                command.lines.forEach(line => {
+                    addLine(line);
+                });
+                currentCommandIndex++;
+            } else if (command.type === 'command') {
+                // Show prompt
+                addLine({ type: 'prompt', content: command.prompt });
+                
+                // Auto-advance through outputs with 1 second delay
+                setTimeout(() => {
+                    if (command.outputs && command.outputs.length > 0) {
+                        showOutputs(command.outputs);
+                    } else {
+                        isAutoAdvancing = false;
+                    }
+                }, 500);
+                
+                currentCommandIndex++;
+            } else if (command.type === 'gemini-command') {
+                // Show Gemini prompt
+                addLine({ type: 'prompt', content: command.prompt });
+                
+                // Show command
+                addLine({ type: 'command', content: command.command });
+                
+                // Auto-advance through outputs with 1 second delay
+                setTimeout(() => {
+                    if (command.outputs && command.outputs.length > 0) {
+                        showOutputs(command.outputs);
+                    } else {
+                        isAutoAdvancing = false;
+                    }
+                }, 500);
+                
+                currentCommandIndex++;
+            }
+        }
+
+        function handleClick() {
+            if (isAutoAdvancing) {
+                // If outputs are still appearing, wait for them to finish
+                return;
+            }
+            
+            showNextCommand();
+        }
+
+        // Click handler
+        terminal.addEventListener('click', handleClick);
+        
+        // Keyboard handler (spacebar or arrow keys)
+        document.addEventListener('keydown', (e) => {
+            if (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'Enter') {
+                e.preventDefault();
+                handleClick();
+            }
+        });
+
+        // Focus terminal for keyboard events
+        terminal.focus();
+
+        // Show first command automatically
+        showNextCommand();
+    </script>
+</body>
+</html>

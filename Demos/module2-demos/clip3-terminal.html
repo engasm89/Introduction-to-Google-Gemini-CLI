@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Module 2 Clip 3 - Interactive Terminal Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .terminal-container {
+            width: 1120px;
+            max-width: 100%;
+            background: #1e1e1e;
+            border-radius: 10px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .title-bar {
+            background: #e8e8e8;
+            padding: 8px 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border-bottom: 1px solid #d0d0d0;
+        }
+
+        .traffic-lights {
+            display: flex;
+            gap: 6px;
+        }
+
+        .traffic-light {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            border: 0.5px solid rgba(0, 0, 0, 0.2);
+        }
+
+        .traffic-light.red {
+            background: #ff5f57;
+        }
+
+        .traffic-light.yellow {
+            background: #ffbd2e;
+        }
+
+        .traffic-light.green {
+            background: #28ca42;
+        }
+
+        .title-text {
+            flex: 1;
+            text-align: center;
+            font-size: 13px;
+            color: #333;
+            font-weight: 500;
+        }
+
+        .terminal-content {
+            background: #ffffff;
+            color: #000000;
+            font-family: 'Menlo', 'Monaco', 'Courier New', monospace;
+            font-size: 13px;
+            line-height: 1.5;
+            padding: 4px 15px 15px 15px;
+            height: 630px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            cursor: pointer;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .terminal-content::-webkit-scrollbar {
+            width: 12px;
+        }
+
+        .terminal-content::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+
+        .terminal-content::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 6px;
+        }
+
+        .terminal-content::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+
+        .terminal-content:focus {
+            outline: none;
+        }
+
+        .line {
+            opacity: 0;
+            animation: fadeIn 0.3s ease-in forwards;
+            margin: 0;
+            padding: 0;
+        }
+
+        .line.visible {
+            opacity: 1;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        .prompt {
+            color: #000000;
+        }
+
+        .command {
+            color: #000000;
+            font-weight: normal;
+        }
+
+        .output {
+            color: #000000;
+        }
+
+        .agent-response {
+            color: #0066cc;
+        }
+
+        .cursor {
+            display: inline-block;
+            width: 8px;
+            height: 16px;
+            background: #000000;
+            animation: blink 1s infinite;
+            vertical-align: middle;
+            margin-left: 2px;
+        }
+
+        @keyframes blink {
+            0%, 50% {
+                opacity: 1;
+            }
+            51%, 100% {
+                opacity: 0;
+            }
+        }
+
+        .instruction {
+            text-align: center;
+            padding: 10px;
+            background: #f0f0f0;
+            color: #666;
+            font-size: 12px;
+            border-top: 1px solid #d0d0d0;
+        }
+
+        .speaker-notes {
+            background: #f8f8f8;
+            border-top: 2px solid #d0d0d0;
+            padding: 20px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .speaker-notes h3 {
+            font-size: 14px;
+            color: #333;
+            margin-bottom: 12px;
+            font-weight: 600;
+        }
+
+        .speaker-notes h4 {
+            font-size: 13px;
+            color: #444;
+            margin-top: 12px;
+            margin-bottom: 6px;
+            font-weight: 600;
+        }
+
+        .speaker-notes p {
+            font-size: 13px;
+            color: #555;
+            line-height: 1.6;
+            margin-bottom: 8px;
+        }
+
+        .speaker-notes .note-section {
+            display: none;
+        }
+
+        .speaker-notes .note-section.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="terminal-container">
+        <div class="title-bar">
+            <div class="traffic-lights">
+                <div class="traffic-light red"></div>
+                <div class="traffic-light yellow"></div>
+                <div class="traffic-light green"></div>
+            </div>
+            <div class="title-text">Terminal — zsh — 107×29</div>
+        </div>
+        <div class="terminal-content" id="terminal" tabindex="0">
+            <!-- Content will be added by JavaScript -->
+        </div>
+        <div class="instruction">Click anywhere to run the next command (outputs will appear automatically)</div>
+        <div class="speaker-notes" id="speakerNotes">
+            <div class="note-section active">
+                <h3>📝 Speaker Notes</h3>
+                <h4>Before the click:</h4>
+                <p>Welcome back! In this demo, we're going to see Gemini CLI in action as a debugging assistant. We have a calculator API here, and we're going to reproduce an error, inspect the agent's tools and state, then work through a debug-to-fix loop. You'll see how the agent uses inspection commands, applies fixes, runs tests, and we'll verify everything works. Let's get started!</p>
+                <h4>After the click:</h4>
+                <p>You'll see the terminal login message and directory navigation appear.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Terminal content grouped by commands - each command has its outputs
+        const terminalCommands = [
+            {
+                type: 'setup',
+                lines: [
+                    { type: 'prompt', content: 'Last login: Thu Jan 15 14:20:24 on console' },
+                    { type: 'prompt', content: '' },
+                    { type: 'prompt', content: 'user@macbook ~ % cd "introduction to google gemini cli /Demos/module2-demos/demo-repo"' },
+                    { type: 'output', content: '' }
+                ],
+                note: {
+                    beforeClick: 'Welcome back! In this demo, we're going to see Gemini CLI in action as a debugging assistant. We have a calculator API here, and we're going to reproduce an error, inspect the agent's tools and state, then work through a debug-to-fix loop. You'll see how the agent uses inspection commands, applies fixes, runs tests, and we'll verify everything works. Let's get started!',
+                    afterClick: 'You'll see the terminal login message and directory navigation appear.'
+                }
+            },
+            {
+                type: 'command',
+                prompt: 'user@macbook demo-repo % ls -la',
+                outputs: [
+                    { type: 'output', content: 'total 48' },
+                    { type: 'output', content: 'drwxr-xr-x@  8 macbook  staff   256 Jan 12 16:33 .' },
+                    { type: 'output', content: 'drwxr-xr-x@  4 macbook  staff   128 Jan 12 16:32 ..' },
+                    { type: 'output', content: '-rw-r--r--@  1 macbook  staff    36 Jan 12 14:48 .gitignore' },
+                    { type: 'output', content: '-rw-r--r--@  1 macbook  staff   647 Jan 12 14:48 README.md' },
+                    { type: 'output', content: '-rw-r--r--@  1 macbook  staff   383 Jan 12 14:48 package.json' },
+                    { type: 'output', content: '-rw-r--r--@  1 macbook  staff  1174 Jan 12 14:48 server-fixed.js' },
+                    { type: 'output', content: '-rw-r--r--@  1 macbook  staff  1062 Jan 12 14:48 server.js' },
+                    { type: 'output', content: '-rw-r--r--@  1 macbook  staff  3473 Jan 12 14:48 test.js' },
+                    { type: 'output', content: '' }
+                ],
+                note: {
+                    beforeClick: 'First, let's see what we're working with. This is a simple calculator API. Let me show you the project structure and then we'll run the tests to reproduce an error.',
+                    afterClick: 'You'll see a list of all files in the demo repository, including package.json, server.js, test.js, and server-fixed.js.'
+                }
+            },
+            {
+                type: 'command',
+                prompt: 'user@macbook demo-repo % npm start',
+                outputs: [
+                    { type: 'output', content: '' },
+                    { type: 'output', content: '> calculator-api-demo@1.0.0 start' },
+                    { type: 'output', content: '> node server.js' },
+                    { type: 'output', content: '' },
+                    { type: 'output', content: 'Calculator API server running on http://localhost:3000' }
+                ],
+                note: {
+                    beforeClick: 'Good! Now let's start the server first, then run the tests to see what error we get.',
+                    afterClick: 'You'll see the server start and display "Calculator API server running on http://localhost:3000".'
+                }
+            },
+            {
+                type: 'command',
+                prompt: 'user@macbook demo-repo % npm test',
+                outputs: [
+                    { type: 'output', content: '' },
+                    { type: 'output', content: '> calculator-api-demo@1.0.0 test' },
+                    { type: 'output', content: '> node test.js' },
+                    { type: 'output', content: '' },
+                    { type: 'output', content: 'Running Calculator API tests...' },
+                    { type: 'output', content: '' },
+                    { type: 'output', content: 'Test 1: Addition (5 + 3)' },
+                    { type: 'output', content: '✓ PASSED' },
+                    { type: 'output', content: '' },
+                    { type: 'output', content: 'Test 2: Subtraction (10 - 4)' },
+                    { type: 'output', content: '✓ PASSED' },
+                    { type: 'output', content: '' },
+                    { type: 'output', content: 'Test 3: Multiplication (7 * 6)' },
+                    { type: 'output', content: '✓ PASSED' },
+                    { type: 'output', content: '' },
+                    { type: 'output', content: 'Test 4: Division (8 / 0) - Should return error' },
+                    { type: 'output', content: '✗ FAILED - Should return error for division by zero, got: {"operation":"divide","a":8,"b":0,"result":Infinity}' },
+                    { type: 'output', content: '' },
+                    { type: 'output', content: 'Test 5: Division (15 / 3)' },
+                    { type: 'output', content: '✓ PASSED' },
+                    { type: 'output', content: '' },
+                    { type: 'output', content: 'Test Results: 4 passed, 1 failed' },
+                    { type: 'output', content: '' },
+                    { type: 'output', content: 'Some tests failed. This is expected - we need to fix the bug!' },
+                    { type: 'output', content: '' }
+                ],
+                note: {
+                    beforeClick: 'Perfect! The server is running. Now let's open a new terminal and run the tests to reproduce the error.',
+                    afterClick: 'You'll see Test 4 failing because division by zero returns Infinity instead of an error. Test Results: 4 passed, 1 failed. Excellent! We can see the error. Test 4 is failing because the division by zero case isn't handled properly. The API returns Infinity instead of an error. Now let's use Gemini CLI to debug and fix this issue.'
+                }
+            },
+            {
+                type: 'command',
+                prompt: 'user@macbook demo-repo % gemini',
+                outputs: [
+                    { type: 'output', content: '' }
+                ],
+                note: {
+                    beforeClick: 'Before we ask the agent to fix the bug, let's inspect what tools and capabilities it has available. This is a great practice - understanding what the agent can do before we use it.',
+                    afterClick: 'You'll see the Gemini CLI prompt (gemini>) ready for input.'
+                }
+            },
+            {
+                type: 'gemini-command',
+                prompt: 'gemini> ',
+                command: '/tools',
+                outputs: [
+                    { type: 'output', content: '' },
+                    { type: 'agent-response', content: 'Available tools:' },
+                    { type: 'agent-response', content: '- file_read: Read files from the filesystem' },
+                    { type: 'agent-response', content: '- file_write: Write files to the filesystem' },
+                    { type: 'agent-response', content: '- terminal_execute: Execute terminal commands' },
+                    { type: 'agent-response', content: '- grep: Search for text in files' },
+                    { type: 'agent-response', content: '- web_search: Search the web for information' },
+                    { type: 'agent-response', content: '- code_search: Search codebase for patterns' },
+                    { type: 'output', content: '' }
+                ],
+                note: {
+                    beforeClick: 'Great! Now let's inspect the agent's tools to see what it can do.',
+                    afterClick: 'You'll see all available tools the agent can use, including file operations, terminal execution, grep, web search, and more. Perfect! We can see all the tools available - file read/write, terminal execution, grep, and more.'
+                }
+            },
+            {
+                type: 'gemini-command',
+                prompt: 'gemini> ',
+                command: '/memory',
+                outputs: [
+                    { type: 'output', content: '' },
+                    { type: 'agent-response', content: 'Memory: (empty)' },
+                    { type: 'output', content: '' }
+                ],
+                note: {
+                    beforeClick: 'Now let's check the agent's memory and stats to understand its current state.',
+                    afterClick: 'You'll see the agent's memory is empty since we just started. Good! The memory is empty since we just started.'
+                }
+            },
+            {
+                type: 'gemini-command',
+                prompt: 'gemini> ',
+                command: '/stats',
+                outputs: [
+                    { type: 'output', content: '' },
+                    { type: 'agent-response', content: 'Stats:' },
+                    { type: 'agent-response', content: '- Tokens used: 0' },
+                    { type: 'agent-response', content: '- Requests: 0' },
+                    { type: 'agent-response', content: '- Average response time: 0ms' },
+                    { type: 'output', content: '' }
+                ],
+                note: {
+                    beforeClick: 'Now let's check the stats to see performance information.',
+                    afterClick: 'You'll see performance statistics showing token usage and response times. Excellent! Now we understand what tools the agent has and its current state. Let's ask it to debug the issue.'
+                }
+            },
+            {
+                type: 'gemini-command',
+                prompt: 'gemini> ',
+                command: 'The calculator API has a bug: division by zero returns Infinity instead of an error. Look at the server.js file, identify the issue, and fix it. Then run the tests to verify the fix works.',
+                outputs: [
+                    { type: 'output', content: '' },
+                    { type: 'agent-response', content: 'I'll investigate the division by zero bug. Let me read the server.js file to understand the current implementation.' },
+                    { type: 'output', content: '' },
+                    { type: 'agent-response', content: '[Reading server.js...]' },
+                    { type: 'output', content: '' },
+                    { type: 'agent-response', content: 'I found the issue! In the divide case, there\'s no check for division by zero before performing the operation. When dividing by zero, JavaScript returns Infinity, which is not the desired behavior. We should return a 400 error instead.' },
+                    { type: 'output', content: '' },
+                    { type: 'agent-response', content: 'I'll add a check before the division operation to handle this case properly.' },
+                    { type: 'output', content: '' },
+                    { type: 'agent-response', content: '[Writing server.js...]' },
+                    { type: 'output', content: '' },
+                    { type: 'agent-response', content: 'I've added a check for division by zero in the divide case. The code now returns a 400 error with a clear message when division by zero is attempted.' },
+                    { type: 'output', content: '' },
+                    { type: 'agent-response', content: 'Now let me run the tests to verify the fix works.' },
+                    { type: 'output', content: '' },
+                    { type: 'agent-response', content: '[Running npm test...]' },
+                    { type: 'output', content: '' },
+                    { type: 'agent-response', content: 'All tests passed! The division by zero bug has been fixed.' },
+                    { type: 'output', content: '' }
+                ],
+                note: {
+                    beforeClick: 'Now let's ask the agent to investigate and fix the bug. I'll explain the problem we found.',
+                    afterClick: 'You'll see the agent read the server.js file, identify the bug, add the division by zero check, and run tests. Watch how the agent works through this. It's reading the server.js file first to understand the code structure. Notice how it's using its file read tool to examine the code, then it will identify the bug and apply a fix. This is the ReAct loop in action - reasoning about the problem, acting by reading and modifying files, and then verifying with tests. Perfect! The agent has identified the issue and applied a fix. It added a check for division by zero before performing the division operation. Now let's see if it ran the tests to verify.'
+                }
+            },
+            {
+                type: 'gemini-command',
+                prompt: 'gemini> ',
+                command: 'exit',
+                outputs: [
+                    { type: 'output', content: '' }
+                ],
+                note: {
+                    beforeClick: 'Great! The agent has made changes. Let's exit the CLI and verify the fix ourselves. We want to make sure the fix actually works.',
+                    afterClick: 'You'll return to the regular terminal prompt.'
+                }
+            },
+            {
+                type: 'command',
+                prompt: 'user@macbook demo-repo % cat server.js',
+                outputs: [
+                    { type: 'output', content: 'const express = require(\'express\');' },
+                    { type: 'output', content: 'const app = express();' },
+                    { type: 'output', content: 'const PORT = 3000;' },
+                    { type: 'output', content: '' },
+                    { type: 'output', content: 'app.use(express.json());' },
+                    { type: 'output', content: '' },
+                    { type: 'output', content: '// Calculator API endpoints' },
+                    { type: 'output', content: 'app.post(\'/api/calculate\', (req, res) => {' },
+                    { type: 'output', content: '  const { operation, a, b } = req.body;' },
+                    { type: 'output', content: '  ' },
+                    { type: 'output', content: '  if (!operation || a === undefined || b === undefined) {' },
+                    { type: 'output', content: '    return res.status(400).json({ error: \'Missing required fields: operation, a, b\' });' },
+                    { type: 'output', content: '  }' },
+                    { type: 'output', content: '' },
+                    { type: 'output', content: '  let result;' },
+                    { type: 'output', content: '  ' },
+                    { type: 'output', content: '  switch (operation) {' },
+                    { type: 'output', content: '    case \'add\':' },
+                    { type: 'output', content: '      result = a + b;' },
+                    { type: 'output', content: '      break;' },
+                    { type: 'output', content: '    case \'subtract\':' },
+                    { type: 'output', content: '      result = a - b;' },
+                    { type: 'output', content: '      break;' },
+                    { type: 'output', content: '    case \'multiply\':' },
+                    { type: 'output', content: '      result = a * b;' },
+                    { type: 'output', content: '      break;' },
+                    { type: 'output', content: '    case \'divide\':' },
+                    { type: 'output', content: '      // FIXED: Added check for division by zero' },
+                    { type: 'output', content: '      if (b === 0) {' },
+                    { type: 'output', content: '        return res.status(400).json({ error: \'Division by zero is not allowed\' });' },
+                    { type: 'output', content: '      }' },
+                    { type: 'output', content: '      result = a / b;' },
+                    { type: 'output', content: '      break;' },
+                    { type: 'output', content: '    default:' },
+                    { type: 'output', content: '      return res.status(400).json({ error: \'Invalid operation. Use: add, subtract, multiply, divide\' });' },
+                    { type: 'output', content: '  }' },
+                    { type: 'output', content: '' },
+                    { type: 'output', content: '  res.json({ operation, a, b, result });' },
+                    { type: 'output', content: '});' },
+                    { type: 'output', content: '' },
+                    { type: 'output', content: '// Health check endpoint' },
+                    { type: 'output', content: 'app.get(\'/health\', (req, res) => {' },
+                    { type: 'output', content: '  res.json({ status: \'ok\' });' },
+                    { type: 'output', content: '});' },
+                    { type: 'output', content: '' },
+                    { type: 'output', content: '// Start server' },
+                    { type: 'output', content: 'app.listen(PORT, () => {' },
+                    { type: 'output', content: '  console.log(`Calculator API server running on http://localhost:${PORT}`);' },
+                    { type: 'output', content: '});' },
+                    { type: 'output', content: '' }
+                ],
+                note: {
+                    beforeClick: 'Good! Now let's look at what the agent changed.',
+                    afterClick: 'You'll see the updated server.js file with the division by zero check added around lines 28-30. Perfect! I can see the agent added a check for division by zero in the divide case. It returns a 400 error with a clear message when someone tries to divide by zero. Now let's verify this actually works by running the tests again.'
+                }
+            },
+            {
+                type: 'command',
+                prompt: 'user@macbook demo-repo % npm start',
+                outputs: [
+                    { type: 'output', content: '' },
+                    { type: 'output', content: '> calculator-api-demo@1.0.0 start' },
+                    { type: 'output', content: '> node server.js' },
+                    { type: 'output', content: '' },
+                    { type: 'output', content: 'Calculator API server running on http://localhost:3000' }
+                ],
+                note: {
+                    beforeClick: 'Good! Server is running with the fix. Now let's run the tests in another terminal to confirm everything works.',
+                    afterClick: 'You'll see the server restart with the fixed code.'
+                }
+            },
+            {
+                type: 'command',
+                prompt: 'user@macbook demo-repo % npm test',
+                outputs: [
+                    { type: 'output', content: '' },
+                    { type: 'output', content: '> calculator-api-demo@1.0.0 test' },
+                    { type: 'output', content: '> node test.js' },
+                    { type: 'output', content: '' },
+                    { type: 'output', content: 'Running Calculator API tests...' },
+                    { type: 'output', content: '' },
+                    { type: 'output', content: 'Test 1: Addition (5 + 3)' },
+                    { type: 'output', content: '✓ PASSED' },
+                    { type: 'output', content: '' },
+                    { type: 'output', content: 'Test 2: Subtraction (10 - 4)' },
+                    { type: 'output', content: '✓ PASSED' },
+                    { type: 'output', content: '' },
+                    { type: 'output', content: 'Test 3: Multiplication (7 * 6)' },
+                    { type: 'output', content: '✓ PASSED' },
+                    { type: 'output', content: '' },
+                    { type: 'output', content: 'Test 4: Division (8 / 0) - Should return error' },
+                    { type: 'output', content: '✓ PASSED - Correctly handled division by zero' },
+                    { type: 'output', content: '' },
+                    { type: 'output', content: 'Test 5: Division (15 / 3)' },
+                    { type: 'output', content: '✓ PASSED' },
+                    { type: 'output', content: '' },
+                    { type: 'output', content: 'Test Results: 5 passed, 0 failed' },
+                    { type: 'output', content: '' },
+                    { type: 'output', content: 'All tests passed!' },
+                    { type: 'output', content: '' },
+                    { type: 'prompt', content: 'user@macbook demo-repo % ' },
+                    { type: 'cursor', content: '' }
+                ],
+                note: {
+                    beforeClick: 'Perfect! All tests are passing now. The division by zero case is properly handled, and all other operations still work correctly. Let's summarize what just happened. The agent did several things: it read the server.js file to understand the code, identified the missing division by zero check, added proper error handling, and ran the tests. But here's the important part - we verified the fix ourselves by running the tests again and checking the code changes.',
+                    afterClick: 'You'll see all tests pass, including Test 4 which now correctly handles division by zero. Test Results: 5 passed, 0 failed. Excellent! All tests are passing now. This is a key practice: always verify what the agent did. The agent can make mistakes, or sometimes the fix might work but not be the best solution. By running the tests ourselves and reviewing the code, we confirmed that the fix is correct and complete.'
+                }
+            }
+        ];
+
+        let currentCommandIndex = 0;
+        let isAutoAdvancing = false;
+        const terminal = document.getElementById('terminal');
+        const speakerNotes = document.getElementById('speakerNotes');
+
+        function addLine(lineData) {
+            const lineDiv = document.createElement('div');
+            lineDiv.className = 'line';
+            
+            let content = '';
+            
+            if (lineData.type === 'prompt') {
+                content = `<span class="prompt">${lineData.content}</span>`;
+            } else if (lineData.type === 'command') {
+                content = `<span class="command">${lineData.content}</span>`;
+            } else if (lineData.type === 'output') {
+                content = `<span class="output">${lineData.content}</span>`;
+            } else if (lineData.type === 'agent-response') {
+                content = `<span class="agent-response">${lineData.content}</span>`;
+            } else if (lineData.type === 'cursor') {
+                content = '<span class="cursor"></span>';
+            }
+            
+            lineDiv.innerHTML = content;
+            terminal.appendChild(lineDiv);
+            
+            // Trigger animation
+            setTimeout(() => {
+                lineDiv.classList.add('visible');
+            }, 10);
+            
+            // Auto-scroll to bottom
+            terminal.scrollTop = terminal.scrollHeight;
+        }
+
+        function updateSpeakerNotes(note) {
+            if (!note) return;
+            
+            speakerNotes.innerHTML = `
+                <div class="note-section active">
+                    <h3>📝 Speaker Notes</h3>
+                    <h4>Before the click:</h4>
+                    <p>${note.beforeClick}</p>
+                    <h4>After the click:</h4>
+                    <p>${note.afterClick}</p>
+                </div>
+            `;
+        }
+
+        function showOutputs(outputs, index = 0) {
+            if (index >= outputs.length) {
+                // All outputs shown, allow next command
+                setTimeout(() => {
+                    isAutoAdvancing = false;
+                }, 100);
+                return;
+            }
+            
+            isAutoAdvancing = true;
+            addLine(outputs[index]);
+            
+            // Show next output line after 200ms
+            setTimeout(() => {
+                showOutputs(outputs, index + 1);
+            }, 200);
+        }
+
+        function showNextCommand() {
+            if (currentCommandIndex >= terminalCommands.length) {
+                return;
+            }
+            
+            const command = terminalCommands[currentCommandIndex];
+            
+            // Update speaker notes before showing command
+            if (command.note) {
+                updateSpeakerNotes(command.note);
+            }
+            
+            if (command.type === 'setup') {
+                // Show all setup lines immediately
+                command.lines.forEach(line => {
+                    addLine(line);
+                });
+                currentCommandIndex++;
+            } else if (command.type === 'command') {
+                // Show prompt
+                addLine({ type: 'prompt', content: command.prompt });
+                
+                // Auto-advance through outputs with 1 second delay
+                setTimeout(() => {
+                    if (command.outputs && command.outputs.length > 0) {
+                        showOutputs(command.outputs);
+                    } else {
+                        isAutoAdvancing = false;
+                    }
+                }, 500);
+                
+                currentCommandIndex++;
+            } else if (command.type === 'gemini-command') {
+                // Show Gemini prompt
+                addLine({ type: 'prompt', content: command.prompt });
+                
+                // Show command
+                addLine({ type: 'command', content: command.command });
+                
+                // Auto-advance through outputs with 1 second delay
+                setTimeout(() => {
+                    if (command.outputs && command.outputs.length > 0) {
+                        showOutputs(command.outputs);
+                    } else {
+                        isAutoAdvancing = false;
+                    }
+                }, 500);
+                
+                currentCommandIndex++;
+            }
+        }
+
+        function handleClick() {
+            if (isAutoAdvancing) {
+                // If outputs are still appearing, wait for them to finish
+                return;
+            }
+            
+            showNextCommand();
+        }
+
+        // Click handler
+        terminal.addEventListener('click', handleClick);
+        
+        // Keyboard handler (spacebar or arrow keys)
+        document.addEventListener('keydown', (e) => {
+            if (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'Enter') {
+                e.preventDefault();
+                handleClick();
+            }
+        });
+
+        // Focus terminal for keyboard events
+        terminal.focus();
+
+        // Show first command automatically
+        showNextCommand();
+    </script>
+</body>
+</html>
